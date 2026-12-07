@@ -34,3 +34,11 @@ Serve `dist` with a local static HTTP server. Do not open it directly as a `file
 The original server remains available for local development. The free public version exposes only static data: no admin token is embedded or needed. GitHub account permissions protect update runs.
 
 The model estimates matchup effects from observed box scores; projections are not validated betting odds. The dashboard shows source coverage and sample limitations.
+
+## Game rundown
+
+Open `?page=rundown` for Melbourne-date fixture selection, team score and possession estimates, zone volume/efficiency evidence, and player projections copied from the matchup pipeline. The fixture refresh checks the next 14 days; the existing matchup page retains its today/tomorrow slate.
+
+Team forecasts use a season-window baseline with 25% of the capped last-five deviation. Unavailable metrics are omitted. Injury splits show sample sizes and are descriptive; player effects are not applied twice. No confirmed starting lineup or play-type feed is assumed.
+
+The scheduled build saves previews in `data/rundown-archive.json` only before tip-off and freezes them once games begin. Historical dates without a saved pre-tip snapshot explicitly show no preview rather than using later data. Tests cover shared projection values, missing possession inputs, frozen snapshots, date/game changes and empty dates.
