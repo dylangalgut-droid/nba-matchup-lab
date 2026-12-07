@@ -1,0 +1,17 @@
+'use strict';
+(()=>{
+ const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),f=x=>x===null?'—':x.toFixed(1),signed=x=>x===null?'—':(x>0?'+':'')+f(x);
+ let data;
+ function render(){
+  const t=data.teams.find(t=>t.abbr===$('impact-team').value);if(!t)return;
+  const old=$('impact-out').value;$('impact-out').innerHTML=t.outs.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} · ${f(p.mpg)} min/game</option>`).join('');if(t.outs.some(p=>p.id===old))$('impact-out').value=old;
+  $('impact-out').disabled=!t.outs.length;
+  if(!data.available){$('impact-results').innerHTML='<p class="empty-panel">Current injury feed unavailable. Out statuses cannot be verified.</p>';return;}
+  const p=t.outs.find(p=>p.id===$('impact-out').value);
+  if(!p){$('impact-results').innerHTML=`<p class="empty-panel">No matched players currently listed out who average more than 20 minutes per game for ${esc(t.name)}.${t.unmatched?' '+t.unmatched+' out report(s) could not be matched to a current-team minutes sample.':''}</p>`;return;}
+  $('impact-results').innerHTML=`<h2>${esc(p.name)} out</h2><p>${f(p.mpg)} minutes/game across ${p.games} appearances for ${esc(t.abbr)} · ${esc(p.status)}. ${esc(p.detail)}</p><p>Change = average without ${esc(p.name)} minus average with them. Green = increase; red = decrease. These are observed averages, not predicted boosts.</p><div class="impact-scroll"><table class="impact-table"><thead><tr><th rowspan="2">Teammate</th><th rowspan="2">Games<br>with / without</th>${['Points','Rebounds','Assists'].map(s=>`<th colspan="3">${s}</th>`).join('')}</tr><tr>${[1,2,3].map(()=>'<th>With</th><th>Without</th><th>Change</th>').join('')}</tr></thead><tbody>${p.players.map(x=>`<tr><th>${esc(x.name)}<small>${esc(x.status)}${Math.min(x.withN,x.withoutN)<5?' · Small/missing sample':''}</small></th><td>${x.withN} / ${x.withoutN}</td>${['pts','reb','ast'].map(k=>{const s=x.stats[k];return `<td>${f(s.with)}</td><td>${f(s.without)}</td><td class="${s.delta>0?'up':s.delta<0?'down':''}"><strong>${signed(s.delta)}</strong></td>`;}).join('')}</tr>`).join('')}</tbody></table></div><p>— means no comparable games/data, not zero impact. Each teammate’s averages include only games they played. Fewer than five games in either group is a small sample.</p>`;
+ }
+ $('impact-team').onchange=()=>{$('impact-out').value='';render();};$('impact-out').onchange=render;
+ async function load(){try{const r=await fetch('./data/injury-impact.json',{cache:'no-store'});if(!r.ok)throw Error('Dataset unavailable');data=await r.json();const chosen=$('impact-team').value;$('impact-team').innerHTML=data.teams.map(t=>`<option value="${esc(t.abbr)}">${esc(t.name)} (${t.outs.length} out over 20 MPG)</option>`).join('');if(data.teams.some(t=>t.abbr===chosen))$('impact-team').value=chosen;const age=Date.now()-Date.parse(data.injuryFetchedAt);$('impact-status').textContent=`Injury report: ${data.injuryFetchedAt?new Date(data.injuryFetchedAt).toLocaleString('en-AU',{timeZone:'Australia/Melbourne'})+' Melbourne':'timestamp unavailable'}. ${!Number.isFinite(age)||age>86400000?'Report is stale or unverified; statuses may have changed. ':''}${data.games} regular-season games imported. Results refresh with the existing twice-daily update.`;render();}catch(e){$('impact-results').textContent='Injury impact data unavailable. Please reload after the next update.';}}
+ load();document.querySelector('[data-page="impact"]').addEventListener('click',load);
+})();

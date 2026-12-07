@@ -11,7 +11,7 @@ function setPage(page){
   state.page=page;
   document.querySelectorAll('.page').forEach(e=>e.classList.toggle('hidden',e.id!==`page-${page}`));
   document.querySelectorAll('.nav-link').forEach(e=>e.classList.toggle('active',e.dataset.page===page));
-  $('crumb-page').textContent=page==='defence'?'Defence by role':page==='matchups'?'Game matchups':page==='bets'?'Bet tracker':page==='scoring'?'Scoring Tendencies':'Model performance';
+  $('crumb-page').textContent=page==='defence'?'Defence by role':page==='matchups'?'Game matchups':page==='bets'?'Bet tracker':page==='impact'?'Injury Impact':page==='scoring'?'Scoring Tendencies':'Model performance';
   if(page==='performance')loadAudit();
   render();window.scrollTo({top:0,behavior:'smooth'});
 }
