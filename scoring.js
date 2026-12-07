@@ -106,6 +106,7 @@ async function build(cache,dashboard,{cached=false}={}){
  const names=new Map();for(const g of all)for(const p of g.players)names.set(String(p.id),p);
  for(const p of Object.values(agg.players)){const n=names.get(p.id);p.name=n?.name||p.id;p.currentTeam=n?.team;p.injury=(cache.injuries?.records||[]).find(i=>String(i.id)===p.id)?.status||null;}
  for(const g of dashboard.matches){
+  g.allProjections=g.players;
   g.players=g.players.filter(p=>{const opp=p.team===g.home?g.away:g.home,adj=adjustment(agg,p.id,p.team,opp),sp=agg.players[p.team+'|'+p.id];return applyShotProjection(p,adj,sp?sp.tpm/sp.games:null);});
   g.players.sort((a,b)=>Number(b.major)-Number(a.major)||b.maxEdge-a.maxEdge);
  }

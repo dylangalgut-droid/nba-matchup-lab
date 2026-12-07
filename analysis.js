@@ -271,11 +271,11 @@ function normalizeInjuries(arr){
     if(!name||!team||!TEAMS.some(t=>t.abbr===team))continue;
     const raw=String(r.status||'').toLowerCase().replace(/_/g,' ');
     let status='unknown';
-    if(/(^|\W)out(\W|$)|injured reserve|inactive|suspension/.test(raw))status='out';
+    if(/(^|\W)out(\W|$)|injured reserve|inactive|suspension/.test(raw)||raw==='ofs')status='out';
     else if(/doubtful/.test(raw))status='doubtful';
-    else if(/questionable/.test(raw))status='questionable';
+    else if(/questionable/.test(raw)||raw==='gtd')status='questionable';
     else if(/probable/.test(raw))status='probable';
-    else if(/day.*to.*day|daytoday/.test(raw))status='day-to-day';
+    else if(/day.*to.*day|daytoday/.test(raw)||raw==='dtd')status='day-to-day';
     else if(/available|active/.test(raw))status='available';
     const key=`${team}|${id||name.toLowerCase()}`;
     if(seen.has(key))continue;seen.add(key);

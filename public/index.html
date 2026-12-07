@@ -17,6 +17,7 @@
         <button class="nav-link active" data-page="defence"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 20V9m6 11V4m6 16v-7m6 7V8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Defence by role</span></button>
         <button class="nav-link" data-page="matchups"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none"><path d="m3 7 8-4 10 4v9l-10 5-8-5V7Zm8-4v9m-8-5 8 5 10-5m-10 5v9" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span><span>Game matchups</span><span class="nav-counter" id="nav-count">0</span></button>
         <button class="nav-link" data-page="scoring"><span class="nav-icon">◎</span><span>Scoring Tendencies</span></button>
+        <button class="nav-link" data-page="rundown"><span class="nav-icon">≡</span><span>Game rundown</span></button>
         <button class="nav-link" data-page="impact"><span class="nav-icon">±</span><span>Injury Impact</span></button>
         <button class="nav-link" data-page="performance"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M3 20V11h5v9H3Zm7 0V5h5v15h-5Zm7 0v-8h4v8h-4Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span><span>Model performance</span></button>
         <button class="nav-link" data-page="bets"><span class="nav-icon">＋</span><span>Bet tracker</span></button>
@@ -58,7 +59,11 @@
           </section>
           <section class="panel explainer-panel"><div class="section-kicker">02 / HOW MATCHUPS ARE SCORED</div><h2>Context beyond raw position</h2><p class="scenario-notice">Minutes and injury effects are estimates, not confirmed lineups. Questionable players are conditional. The new opportunity estimates are not covered by the historical accuracy figures.</p><div class="method-grid"><div><span class="method-number">01</span><strong>Minutes &amp; role</strong><p>Estimate playing time from the last five games and season rotation. A changing role can help one player while another loses minutes.</p></div><div><span class="method-number">02</span><strong>Opponent allowance</strong><p>Compare opponents' per-36 role allowances with league norms; shrink small samples toward neutral.</p></div><div><span class="method-number">03</span><strong>Injury impact</strong><p>Fresh absences can change estimated minutes and per-minute production. Use observed with/without splits when available, or a capped role estimate when they are not. Long-standing absences are not boosted again.</p></div></div></section>
         </section>
-        <section id="page-impact" class="page hidden">
+        <section id="page-rundown" class="page hidden">
+<h1>Game rundown</h1><p>Scores, scoring routes, player opportunities and availability in one pre-game preview.</p>
+<div class="rundown-controls"><label>Melbourne date<input type="date" id="rundown-date"></label><label>Game<select id="rundown-game" aria-label="Rundown game"></select></label></div><p id="rundown-updated"></p><div id="rundown-body" aria-live="polite">Loading game previews…</div>
+</section>
+<section id="page-impact" class="page hidden">
 <div class="section-kicker">TEAMMATE WITH / WITHOUT SPLITS</div><h1>Injury Impact</h1>
 <p>Choose a team and a currently out player averaging more than 20 minutes per appearance.</p>
 <div class="heatmap-toolbar"><label>Team <select id="impact-team" aria-label="Injury impact team"></select></label><label>Out player <select id="impact-out" aria-label="Out player to compare"></select></label></div>
@@ -106,5 +111,6 @@
   <script src="./bets.js" defer></script>
 <script src="./scoring.js"></script>
 <script src="./injury-impact.js"></script>
+<script src="./rundown.js"></script>
 </body>
 </html>

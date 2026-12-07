@@ -19,9 +19,20 @@ const app = require('../server');
     fs.writeFileSync(path.join(out, 'data', name+'.json'), JSON.stringify(value));
   }
   const shotCache=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/cache.json'),'utf8'));
-  fs.writeFileSync(path.join(out,'data/injury-impact.json'),JSON.stringify(require('../injury-impact').build(shotCache)));
+  const impact=require('../injury-impact').build(shotCache);
+  fs.writeFileSync(path.join(out,'data/injury-impact.json'),JSON.stringify(impact));
   const scoring=await require('../scoring').build(shotCache,dashboard,{cached:process.argv.includes('--cached')});
   fs.writeFileSync(path.join(out,'data/scoring.json'),JSON.stringify(scoring));
+  const rundownPath=path.resolve(__dirname,'../data/rundown-archive.json');
+  const rundownArchive=fs.existsSync(rundownPath)?JSON.parse(fs.readFileSync(rundownPath,'utf8')):{games:{}};
+  const rundowns=require('../rundown').build(shotCache,dashboard,scoring,impact,rundownArchive);
+  fs.writeFileSync(rundownPath,JSON.stringify(rundownArchive));
+  fs.writeFileSync(path.join(out,'data/rundowns.json'),JSON.stringify(rundowns));
+  // Keep the existing matchup page on its today/tomorrow slate; rundowns retain the extended schedule.
+  const melbourneDay=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Melbourne',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(d));
+  dashboard.matches=dashboard.matches.filter(g=>dashboard.slateDates.includes(melbourneDay(g.date)));
+  const visibleIds=new Set(dashboard.matches.map(g=>g.id));
+  dashboard.highlights=dashboard.highlights.filter(p=>visibleIds.has(p.eventId));
   fs.writeFileSync(path.join(out,'data/dashboard.json'),JSON.stringify(dashboard));
   // Public final box scores only. Private bets never leave the visitor's browser.
   const resultPath=path.resolve(__dirname,'../data/settlements.json');

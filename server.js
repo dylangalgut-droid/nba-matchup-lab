@@ -145,7 +145,7 @@ function rebuild(){
   updateAudit(all);
   const today=localDate(),tomorrow=addDays(today,1);
   const possible=Object.values(cache.scores||{}).flatMap(v=>v.events||[]);
-  const unique=new Map(possible.filter(g=>g.date&&[today,tomorrow].includes(localDate(new Date(g.date)))).map(g=>[g.id,g]));
+  const unique=new Map(possible.filter(g=>g.date&&localDate(new Date(g.date))>=today&&localDate(new Date(g.date))<=addDays(today,14)).map(g=>[g.id,g]));
   dashboard=buildAnalysis(all,[...unique.values()],cache.injuries,{targetDate:today,includeNeutral:process.env.SHOT_TENDENCIES_ENABLED==='1',includeCompleted:true,startDate:currentPeriod().start,model:audit?.status==='evaluated'?audit.selectedModel:defaultModel()});
   dashboard.slateDates=[today,tomorrow];
   dashboard.backtest={status:audit?.status||'insufficient',observations:audit?.observations||0,training:audit?.training||null,holdout:audit?.holdout||null,models:audit?.models||null};
@@ -161,7 +161,7 @@ function currentPeriod(){
   const begin=`${seasonYear}-10-01`;
   const lookback=addDays(today,-65);
   const start=begin>lookback?begin:lookback;
-  const end=addDays(today,1);
+  const end=addDays(today,14);
   return {start,end};
 }
 async function refresh(){
