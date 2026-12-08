@@ -1,5 +1,6 @@
 'use strict';
 const {localDate,normalizeInjuries}=require('./analysis');
+const factors=require('./game-factors');
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),avg=(xs,k)=>xs.length?xs.reduce((s,x)=>s+x[k],0)/xs.length:null;
 const round=n=>Math.round(n*100)/100;
 const nameKey=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -76,7 +77,7 @@ function playerPicks(players,team){
  const negative=players.filter(p=>p.team===team).flatMap(p=>['pts','reb','ast'].map(stat=>({p,stat,x:p.stats[stat]}))).filter(v=>v.x.delta<-.15&&!v.x.limited).sort((a,b)=>a.x.delta/Math.max(1,a.x.base)-b.x.delta/Math.max(1,b.x.base))[0];
  return {benefits:choices,downside:negative?{name:negative.p.name,stat:negative.stat,...negative.x,role:negative.p.role}:null};
 }
-function makePreview(g,cache,dashboard,scoring,impact,now){
+function makePreview(g,cache,dashboard,scoring,impact,now,shotGames){
  const cutoff=new Date(now).toISOString();
  const games=Object.values(cache.games).filter(x=>x.completed&&x.seasonType===2&&x.date<cutoff&&x.date>=dashboard.sample.first).sort((a,b)=>a.date.localeCompare(b.date));
  const players=g.allProjections||g.players;
@@ -88,22 +89,27 @@ function makePreview(g,cache,dashboard,scoring,impact,now){
   const position=own.at(-1)?.position;
   i.replacements=players.filter(p=>p.team===i.team&&nameKey(p.name)!==nameKey(i.name)&&p.position===position).sort((a,b)=>(i.baseline?.ast>=4?b.avg.ast-a.avg.ast:b.avg.pts-a.avg.pts)).slice(0,2).map(p=>({name:p.name,role:p.role,pts:p.avg.pts,ast:p.avg.ast}));
  }
- const f=forecast(g,teamRows(games),games,fresh?injuries:[]);
+ const factorRows=factors.rows(games,shotGames);
+ const f=factors.enrich(forecast(g,teamRows(games),games,fresh?injuries:[]),g,factorRows);
  const sides=[g.away,g.home].map(team=>{
   const opp=team===g.home?g.away:g.home,zones=zoneEvidence(team,opp,scoring,players),keyZone=[...zones].sort((a,b)=>b.importance-a.importance)[0]||null;
   const injurySplits=(impact.teams.find(t=>t.abbr===team)?.outs||[]).map(o=>({name:o.name,mpg:o.mpg,players:o.players.filter(p=>p.withN>=3&&p.withoutN>=3&&players.some(x=>x.id===p.id&&x.team===team)).sort((a,b)=>b.stats.pts.delta-a.stats.pts.delta).slice(0,2)}));
   const oppShots=scoring.teams[opp]?.off,lg=scoring.league;const misses=z=>Object.values(z).reduce((n,x)=>n+x.a-x.m,0);
   const missedShots=oppShots?{team:misses(oppShots)/scoring.teams[opp].games,league:misses(lg.z)/lg.games}:null;
-  return {team,opponent:opp,zones,keyZone,missedShots,...playerPicks(players,team),injurySplits,injuries:injuries.filter(i=>i.team===team)};
+  const scheduled=Object.values(cache.scores||{}).flatMap(x=>x.events||[]);
+  const lastGame=[...games,...scheduled].filter(x=>[x.home,x.away].includes(team)&&x.date<g.date).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+  const restDays=lastGame?Math.max(0,Math.round((Date.parse(localDate(new Date(g.date)))-Date.parse(localDate(new Date(lastGame.date))))/86400000)-1):null;
+  const leaders=[...players.filter(p=>p.team===team)].sort((a,b)=>b.avg.pts-a.avg.pts).slice(0,3).map(p=>({name:p.name,role:p.role,pts:p.avg.pts,ast:p.avg.ast}));
+  return {team,opponent:opp,restDays,leaders,zones,keyZone,missedShots,...playerPicks(players,team),injurySplits,injuries:injuries.filter(i=>i.team===team)};
  });
  return {id:g.id,date:g.date,home:g.home,away:g.away,generatedAt:cutoff,dataAsOf:cache.lastUpdated,injuryAsOf:cache.injuries?.fetchedAt||null,freshInjuries:fresh,forecast:f,sides,notes:'Team scores are a separate estimate, not a sum of player projections. All displayed player figures are copied from the shared matchup projection pipeline. No confirmed starting-lineup or play-type feed is available. Shot zones are location-derived; pick-and-roll, coverage and assist pairings are not directly tracked.'};
 }
-function build(cache,dashboard,scoring,impact,archive={games:{}},{now=Date.now()}={}){
+function build(cache,dashboard,scoring,impact,archive={games:{}},{now=Date.now(),shotGames={}}={}){
  archive.games||={};const nowMs=Number(now);
  for(const g of dashboard.matches){
   // Never reconstruct a started game from today's injuries, classifications or tuned weights.
   if(g.completed||Date.parse(g.date)<=nowMs||Date.parse(cache.lastUpdated)>nowMs)continue;
-  archive.games[g.id]=makePreview(g,cache,dashboard,scoring,impact,nowMs);
+  archive.games[g.id]=makePreview(g,cache,dashboard,scoring,impact,nowMs,shotGames);
  }
  const fixtures=new Map();
  for(const e of Object.values(cache.scores||{}))for(const g of e.events||[])if(g.date)fixtures.set(g.id,{id:g.id,date:g.date,home:g.home,away:g.away,completed:!!g.completed});

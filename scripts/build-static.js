@@ -25,7 +25,8 @@ const app = require('../server');
   fs.writeFileSync(path.join(out,'data/scoring.json'),JSON.stringify(scoring));
   const rundownPath=path.resolve(__dirname,'../data/rundown-archive.json');
   const rundownArchive=fs.existsSync(rundownPath)?JSON.parse(fs.readFileSync(rundownPath,'utf8')):{games:{}};
-  const rundowns=require('../rundown').build(shotCache,dashboard,scoring,impact,rundownArchive);
+  const rundowns=require('../rundown').build(shotCache,dashboard,scoring,impact,rundownArchive,{shotGames:JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/shots.json'),'utf8')).games});
+  rundowns.factorAudit=require('../game-factors').audit(Object.values(shotCache.games).filter(g=>g.completed&&g.seasonType===2).sort((a,b)=>a.date.localeCompare(b.date)),JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/shots.json'),'utf8')).games,require('../rundown').forecast,require('../rundown').teamRows);
   fs.writeFileSync(rundownPath,JSON.stringify(rundownArchive));
   fs.writeFileSync(path.join(out,'data/rundowns.json'),JSON.stringify(rundowns));
   // Keep the existing matchup page on its today/tomorrow slate; rundowns retain the extended schedule.
@@ -70,8 +71,8 @@ const app = require('../server');
   // Avoid presenting yesterday’s schedule as tomorrow’s when an update is overdue.
   js=js.replace('state.data=await r.json();renderMeta();render();', `state.data=await r.json();renderMeta();render();if(Date.now()-Date.parse(state.data.lastUpdated)>18*3600000)showError('The latest NBA update is more than 18 hours old. Check the displayed matchup date before using these ratings.');`);
   fs.writeFileSync(path.join(out,'app.js'),js);
-  const version=require('node:crypto').createHash('sha256').update(js).update(fs.readFileSync(path.join(out,'bets.js'))).update(fs.readFileSync(path.join(out,'bet-engine.js'))).digest('hex').slice(0,12);
-  fs.writeFileSync(path.join(out,'index.html'),html.replace('./app.js', './app.js?v='+version).replace('./style.css','./style.css?v='+version).replace('./bets.js','./bets.js?v='+version).replace('./bet-engine.js','./bet-engine.js?v='+version));
+  const version=require('node:crypto').createHash('sha256').update(js).update(fs.readFileSync(path.join(out,'bets.js'))).update(fs.readFileSync(path.join(out,'bet-engine.js'))).update(fs.readFileSync(path.join(out,'rundown.js'))).digest('hex').slice(0,12);
+  fs.writeFileSync(path.join(out,'index.html'),html.replace('./app.js', './app.js?v='+version).replace('./style.css','./style.css?v='+version).replace('./bets.js','./bets.js?v='+version).replace('./bet-engine.js','./bet-engine.js?v='+version).replace('./rundown.js','./rundown.js?v='+version));
   fs.writeFileSync(path.join(out,'.nojekyll'),'');
   console.log(JSON.stringify({lastUpdated:dashboard.lastUpdated, games:status.cacheGames, coverage:dashboard.coverage, targetDate:dashboard.targetDate}));
 })().catch(e=>{console.error(e);process.exitCode=1;});
